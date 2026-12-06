@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.4.5 — 2026-12-06
+
+### Changed
+
+- **The page follows the harness theme.** Surfaces, borders, radii, shadows and
+  the accent now resolve from the Harness design tokens (`--dsw-alias-*`,
+  `--dsw-radius-*`, `--dsw-font-family`, `--ds-ease-in-out`) instead of the
+  plugin's own warm palette, so the page matches the surrounding chrome in both
+  light and dark.
+- **The coral accent is gone.** Primary actions, icons and focus rings use
+  `--dsw-alias-brand-primary`, which is monochrome by design — near-black in
+  light, near-white in dark — so colour stays reserved for state. The page no
+  longer overrides `--dsw-alias-brand-primary`,
+  `--dsw-alias-button-primary-fill`, `--dsw-alias-button-primary-hover` or
+  `--dsw-alias-label-primary-inverted`.
+- **Rounded type and off-scale corners replaced.** `--mb-font` resolves to
+  `--dsw-font-family` instead of the rounded `ui-rounded` stack, and every
+  radius snaps to the harness scale (4/8/12/16/20) instead of 18px and 22px.
+  Monospace keys use `--ds-font-family-code`.
+
 ## 0.4.4 — 2026-11-22
 
 ### Changed

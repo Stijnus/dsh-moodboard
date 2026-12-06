@@ -1,5 +1,10 @@
 # Moodboard UI redesign — Warm Sand Studio
 
+> **Superseded in 0.4.5.** The panel no longer ships the palette described
+> below: surfaces, borders, radii, type and the accent now come from the
+> Harness design tokens, and the page overrides no host token. This document is
+> kept as the record of the 0.4.0 design decision.
+
 Status: implementation brief (2026-10-31)
 Scope: the plugin's own client UI in `client.js` (panel page, intake dialog,
 reference inspector, shared dialogs). No host-side contract changes.

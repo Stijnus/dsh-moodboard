@@ -4,7 +4,7 @@
 
 给智能体一份**视觉参考**：把截图和灵感图收进情绪板，打标签、写备注，固定出风格指南——智能体在生成或改版界面之前会先读这份指南。
 
-界面使用 **Warm Sand Studio** 重设计：暖沙色画布、白色卡片、单一珊瑚强调色、柔和的 18–22px 圆角；颜色仍由 Harness 主题令牌派生，浅色与深色模式都能跟随宿主切换。
+界面完全由 Harness 设计令牌构成：`--dsw-alias-*` 的表面、边框与文字，`--dsw-radius-*` 的圆角，`--dsw-font-family` 的字体，以及单色的 `--dsw-alias-brand-primary` 强调色——因此浅色与深色下都与宿主界面一致，不再自带配色。
 
 ## 快速开始
 
@@ -18,7 +18,7 @@ CLI 只安装包，仍需在 Plugins 页面启用 **Moodboard** bundle。若侧�
 
 ## 功能
 
-- **Warm Sand Studio 界面**：珊瑚色标记、图片/已钉选数量、Add images / Add from link / Paste image / Copy agent brief 操作，以及可复制给智能体的风格摘要。
+- **跟随 Harness 主题的界面**：品牌色图标、图片/已钉选数量、Add images / Add from link / Paste image / Copy agent brief 操作，以及可复制给智能体的风格摘要。
 - **拖拽上传**截图，自动归一化为可直接引用的图片资源；也支持剪贴板粘贴和文件选择。
 - **标签、备注、来源链接**：每条参考都能写清楚「为什么用它」。
 - **固定（pinned）风格指南**：只把定义产品视觉语言的那几张交给智能体；顶部 Active style guide 会列出已钉选参考。

@@ -13,14 +13,15 @@ inspiration images in the Web UI, tag and annotate them, pin the ones that
 define your app's visual language, and let the agent read that style guide
 before it generates or restyles UI.
 
-The panel is the **Warm Sand Studio** interface: a warm sand canvas, white
-cards, one coral accent, deep warm ink, soft 18–22px radii and pill controls.
-It is built from the Harness theme tokens, so light and dark follow the host.
-See [docs/UI-REDESIGN.md](https://github.com/Stijnus/dsh-moodboard/blob/main/docs/UI-REDESIGN.md).
+The panel is built from the Harness design tokens — `--dsw-alias-*` surfaces,
+borders and labels, `--dsw-radius-*` corners, `--dsw-font-family` type and a
+monochrome `--dsw-alias-brand-primary` accent — so it looks like the rest of the
+app in both light and dark instead of carrying a palette of its own. See
+[docs/UI-REDESIGN.md](https://github.com/Stijnus/dsh-moodboard/blob/main/docs/UI-REDESIGN.md).
 
 ## Preview
 
-![Moodboard panel: warm sand canvas, active style guide, gallery, tag filters and reference cards](https://raw.githubusercontent.com/Stijnus/dsh-moodboard/main/docs/panel.jpg?v=0.4.0)
+![Moodboard panel: active style guide, gallery, tag filters and reference cards](https://raw.githubusercontent.com/Stijnus/dsh-moodboard/main/docs/panel.jpg?v=0.4.5)
 
 A quick tour after installation:
 
@@ -58,6 +59,20 @@ entry does not appear.
 
 <sub>⭐ If this saves you a step, a star helps the next DSH user find it.</sub>
 
+## What's new in 0.4.5
+
+- **The panel follows the harness theme.** Surfaces, borders, radii, shadows and
+  the accent now resolve from the Harness design tokens; the plugin's own warm
+  sand palette and coral accent are gone. Primary actions use
+  `--dsw-alias-brand-primary`, which is monochrome by design, so colour stays
+  reserved for state.
+- **Rounded type replaced.** `--mb-font` resolves to `--dsw-font-family`, and
+  every radius snaps to the harness scale (4/8/12/16/20) instead of 18px and
+  22px.
+- **No host token is overridden.** The page no longer redefines
+  `--dsw-alias-brand-primary`, `--dsw-alias-button-primary-fill`,
+  `--dsw-alias-button-primary-hover` or `--dsw-alias-label-primary-inverted`.
+
 ## What's new in 0.4
 
 - **Warm Sand Studio redesign.** Warm sand canvas, white cards, one coral
@@ -78,15 +93,17 @@ Full history: [CHANGELOG.md](CHANGELOG.md).
 
 ## What you get
 
-- **Moodboard panel** in the Web UI (sidebar icon) with a coral mark, title,
+- **Moodboard panel** in the Web UI (sidebar icon) with a brand-mark icon, title,
   image/pinned count pills, and one row of actions: **Add images**, **Add from
   link**, **Paste image**, **Copy agent brief**, keyboard-shortcut help and the
   quiet suite star link.
-- **Warm Sand Studio styling** built from `--dsw-alias-*` through a local
-  `--mb-*` layer: a warm canvas, card surfaces, hairline warm borders, one
-  coral accent, warm ink, 4px-based spacing and soft shadows. Motion honours
-  `prefers-reduced-motion`; focus rings, live regions and labelled controls are
-  preserved.
+- **Harness-token styling** built only from `--dsw-alias-*`, `--dsw-radius-*`
+  and `--dsw-font-family` through a local `--mb-*` layer: the page canvas,
+  cards, hairline borders and elevation use the same tokens as every other
+  harness page, the accent is the harness brand (monochrome — near-black in
+  light, near-white in dark), and corners sit on the 4/8/12/16/20 scale. Motion
+  honours `prefers-reduced-motion`; focus rings, live regions and labelled
+  controls are preserved.
 - **Active style guide hero**: pinned thumbnails, a pinned count and the “The
   agent reads these images before designing UI” reminder. Click a thumbnail for
   the lightbox, unpin in place, and see each reference's top tags.
@@ -102,7 +119,7 @@ Full history: [CHANGELOG.md](CHANGELOG.md).
   saved/unsaved status with Cancel and Save.
 - **Add references dialog**: **From links** / **Discover** tabs, a live
   `n / 20 links` counter, tag editor, pin setting row, and a sticky footer with
-  Close plus the coral primary. Discover has source, query, platform and results
+  Close plus the primary action. Discover has source, query, platform and results
   fields with the Mobbin key hint; results report added / already-on-board /
   failed counts and offer **Copy workflow**.
 - **Capture**: drag-and-drop image files, clipboard paste with ⌘V/Ctrl+V, the
@@ -163,11 +180,10 @@ has two intakes:
   number of results — text blocks are skipped, not counted and not reported as
   failures.
 
-![Add references dialog: From links and Discover tabs, live link counter, tags and pin setting](https://raw.githubusercontent.com/Stijnus/dsh-moodboard/main/docs/import-dialog.jpg?v=0.4.0)
+![Add references dialog: From links and Discover tabs, live link counter, tags and pin setting](https://raw.githubusercontent.com/Stijnus/dsh-moodboard/main/docs/import-dialog.jpg?v=0.4.5)
 
-The dialog is the redesigned intake surface: a gradient header with a coral link
-badge, icon segmented tabs, a live `n / 20 links` counter, a proper pin setting
-row, and a sticky footer with Close and the right-most coral primary. After an
+The dialog is the intake surface: a header with a brand link badge, icon segmented tabs, a live `n / 20 links` counter, a proper pin setting
+row, and a sticky footer with Close and the right-most primary action. After an
 import it shows added / already-on-board / failed counts, the first failure
 messages, and a **Copy workflow** action. The import does not close the dialog;
 the board refreshes silently behind it.
@@ -189,7 +205,7 @@ MCP setup, the source matrix and the designer-respect rules.
 
 Selecting a gallery card opens the reference inspector next to the gallery.
 
-![Reference inspector: Style guide pill, 16:10 preview, Details and Metadata sections, sticky Save footer](https://raw.githubusercontent.com/Stijnus/dsh-moodboard/main/docs/inspector.jpg?v=0.4.0)
+![Reference inspector: Style guide pill, 16:10 preview, Details and Metadata sections, sticky Save footer](https://raw.githubusercontent.com/Stijnus/dsh-moodboard/main/docs/inspector.jpg?v=0.4.5)
 
 The inspector keeps the working surface close to the reference:
 
@@ -204,13 +220,13 @@ The inspector keeps the working surface close to the reference:
   header's **Style guide** pill mirrors the pinned state.
 - **Manage** — a grouped move-left/move-right pair for keyboard and touch, a
   **Replace** action, and a borderless **Remove** with inline confirm.
-- **Footer** — saved/unsaved status plus Cancel and the coral Save. A disabled
+- **Footer** — saved/unsaved status plus Cancel and the primary Save. A disabled
   Save reads as a neutral inactive surface, not a broken grey block.
 
 The inspector is a 360px side column on wide screens, narrows to 330px below
 1100px, and becomes a dismissible bottom sheet at 1024px and below. The
 gallery, lightbox, bulk bar, tag merge dialog and shortcuts dialog use the same
-Warm Sand tokens.
+harness tokens.
 
 ## From inspiration to components
 
@@ -376,11 +392,14 @@ and only re-reads the full board when either changed.
 
 ## Visual language
 
-Plugin chrome composes the Harness theme tokens (`--dsw-alias-*`) through a
-small local layer (`--mb-*`): warm sand canvas, white cards, hairline warm
-borders, one coral accent, deep warm ink, 18px cards, 22px dialogs, 12px inputs
-and pill controls. Light and dark both derive from the host tokens, so the
-panel follows theme switching without a theme hook. Motion is quiet
+Plugin chrome composes the Harness design tokens (`--dsw-alias-*`,
+`--dsw-radius-*`, `--dsw-font-family`, `--ds-ease-in-out`) through a small local
+layer (`--mb-*`): the page canvas, cards and popovers use the harness elevation
+ramp, borders use the harness border scale, corners sit on 4/8/12/16/20, and the
+accent is the harness brand — monochrome by design, near-black in light and
+near-white in dark, with `--dsw-alias-label-primary-inverted` text on top. The
+page overrides no host token. Light and dark both derive from the host tokens,
+so the panel follows theme switching without a theme hook. Motion is quiet
 (180ms; `prefers-reduced-motion` turns transitions and lift off), focus rings
 are visible, and image thumbnails are the user's own artwork. The design brief
 and token table are in
