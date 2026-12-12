@@ -55,7 +55,7 @@ Enable the **Moodboard** bundle on the Plugins page, then restart the Harness
 
 ## Install
 
-Requires Harness `>=0.2.1-rc.3 <0.3.0-0` and the Web profile. The Host half
+Requires Harness `>=0.2.1-rc.3 <0.4.0-0` and the Web profile. The Host half
 needs the `attachments`, `tools`, `systemPrompt`, `webServer` and `connection`
 services; the browser half needs the sidebar, layout and locale slots.
 
