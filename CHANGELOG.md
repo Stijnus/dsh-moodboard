@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.6 — 2026-12-13
+
+### Fixed
+
+- **Installs on Harness 0.3.x again.** `engines.dsh` read `>=0.2.1-rc.3
+  <0.3.0-0`, which excludes `0.3.0-rc.1` and every later Harness release, so the
+  plugin was shown as incompatible on the current app. The range is now
+  `>=0.2.1-rc.3 <0.4.0-0` and the package installs and updates normally.
+
 ## 0.4.5 — 2026-12-06
 
 ### Changed
