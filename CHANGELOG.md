@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The Moodboard opens on Harness 0.3.x again.** The HTTP route now declares
+  `auth: 'required'` and uses the owner Peer that WebServer admits, instead of
+  calling `ctx.connection.admit()` from the handler. On DSH 0.3.x that call
+  read the nested `connection.authentication` service through the Cordis proxy
+  and threw `cannot get property "connection.authentication" without inject`,
+  so every `GET /moodboard/api/state` returned 500 `storage-failed`. The
+  handler no longer repeats admission. DSH 0.2.x, whose WebServer has no
+  per-route admission and passes no Peer, still falls back to the injected
+  `ctx.connection.admit()`.
+- **Regression coverage through a real Cordis proxy.** Added
+  `test/cordis-injection.test.mjs` (using `@deepseek-ai/cordis` as a dev
+  dependency) and a WebServer-peer unit test. The 0.3.x cases fail on the old
+  code with that exact Cordis error and pass with the fix; another test covers
+  the 0.2.x admission fallback.
+
 ## 0.4.6 — 2026-12-13
 
 ### Fixed

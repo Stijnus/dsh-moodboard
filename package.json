@@ -26,7 +26,7 @@
     "docs/INSPIRATION-WORKFLOW.md"
   ],
   "scripts": {
-    "test": "node --check index.js && node --check sources.js && node --check client.js && node --test test/plugin.test.mjs test/sources.test.mjs test/client-import.test.mjs",
+    "test": "node --check index.js && node --check sources.js && node --check client.js && node --test test/plugin.test.mjs test/sources.test.mjs test/client-import.test.mjs test/cordis-injection.test.mjs",
     "pack:check": "npm pack --dry-run"
   },
   "keywords": [
@@ -76,5 +76,8 @@
   },
   "engines": {
     "dsh": ">=0.2.1-rc.3 <0.4.0-0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "4.2.0"
   }
 }
