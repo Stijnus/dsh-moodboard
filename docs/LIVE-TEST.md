@@ -1,3 +1,25 @@
+# Live Harness verification — 2026-12-17 (issue #2, DSH 0.3.0-rc.4)
+
+Tested the local checkout from a throwaway web profile on macOS with the
+npm-installed `@deepseek-ai/dsh@0.3.0-rc.4` CLI (Node v24.22.3), linked in
+with `dsh plugin --profile web add <checkout>`.
+
+- With the owner session cookie from the startup entry URL,
+  `GET /moodboard/api/state` returned **HTTP 200**, `ok: true`, and an empty
+  board (`images: []`, `pinned: []`) — the 500 `storage-failed` from the
+  `connection.authentication` Cordis error is gone.
+- Without the cookie the same endpoint returned 401; with the cookie plus a
+  cross-site `Origin` it returned 403, so WebServer still applies Connection's
+  source and credential checks.
+- The same check against the installed DSH 0.3.0-rc.1 desktop CLI in a second
+  throwaway web profile also returned 200 / 401 / 403 as above.
+- Automated coverage runs the Host half in a real Cordis 4.2.0 context
+  (`test/cordis-injection.test.mjs`): the 0.3.x case fails on the unfixed
+  handler with `cannot get property "connection.authentication" without
+  inject`, and a second case keeps the DSH 0.2.x admission fallback working.
+
+The browser UI was not driven in this pass; the Host API responses above were.
+
 # Live Harness verification — 2026-11-22 (0.4.3 → 0.4.4)
 
 Tested in a throwaway DeepSeek Harness 0.2.2-rc.5 web profile (isolated

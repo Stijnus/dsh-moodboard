@@ -41,7 +41,14 @@ import {
 /** Plugin name used by the Cordis loader. */
 export const name = 'moodboard'
 
-/** Services this plugin requires; all are present in the Web profile. */
+/**
+ * Services this plugin requires; all are present in the Web profile.
+ *
+ * `connection` is only used by the DSH 0.2.x fallback in `authorize()`.
+ * DSH 0.3.x WebServer admits a route itself and passes the selected Peer to
+ * the handler, so the plugin never reads `connection.authentication` through
+ * the Cordis proxy (which would require injecting that nested service too).
+ */
 export const inject = ['attachments', 'tools', 'systemPrompt', 'webServer', 'connection']
 
 // ---------------------------------------------------------------------------
@@ -167,8 +174,13 @@ export function apply(ctx) {
     ctx.webServer.register({
       kind: 'prefix',
       path: PREFIX,
-      handler: (request, response) => {
-        void serve(store, ctx, request, response).catch((error) => {
+      // DSH 0.3+ WebServer enforces `auth` through the Connection
+      // `webserver/authorize` waterfall and hands the admitted Peer to the
+      // handler. DSH 0.2.x ignores `auth` and calls the handler with only
+      // (request, response); authorize() keeps that older path working.
+      auth: 'required',
+      handler: (request, response, peer) => {
+        void serve(store, ctx, request, response, peer).catch((error) => {
           safeLog(ctx, 'warn', `moodboard: unhandled request failure: ${safeMessage(error)}`)
           if (response.writableEnded === true) return
           if (response.headersSent === true) {
@@ -472,9 +484,9 @@ function normalizeStoredAttachment(value) {
  * Serve one `/moodboard` request. Every failure is converted to the JSON error
  * envelope here; nothing escapes to the HTTP server.
  */
-async function serve(store, ctx, request, response) {
+async function serve(store, ctx, request, response, peer) {
   try {
-    if (!authorize(ctx, request, response)) return
+    if (!authorize(ctx, request, response, peer)) return
 
     const url = parseRequestUrl(request)
     const method = typeof request.method === 'string' ? request.method.toUpperCase() : 'GET'
@@ -496,11 +508,15 @@ async function serve(store, ctx, request, response) {
 }
 
 /**
- * Apply the Connection Host/Origin fence and the owner-principal gate.
+ * Apply the owner-principal gate to the Peer WebServer admitted. DSH 0.3.x
+ * passes that Peer as the third handler argument after its Connection
+ * `webserver/authorize` waterfall has checked Host/Origin and credentials.
+ * DSH 0.2.x has no route admission and passes no Peer, so it still needs the
+ * direct `connection.admit()` call there.
  * @returns false when a rejection was already written.
  */
-function authorize(ctx, request, response) {
-  const admission = ctx.connection.admit(request)
+function authorize(ctx, request, response, peer) {
+  const admission = peer === undefined ? ctx.connection.admit(request) : { peer }
   if ('rejection' in admission) {
     const status = admission.rejection === 403 ? 403 : 401
     if (status === 403) sendJsonError(response, 'forbidden', 'this request is not allowed')

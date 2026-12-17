@@ -257,7 +257,75 @@ async function withBoard(run, prepare = async () => {}) {
     await rm(root, { recursive: true, force: true })
   }
 }
+
+/**
+ * Run the Host half the way DSH 0.3.x WebServer does: the route declares its
+ * auth policy and the handler receives the Peer WebServer admitted. The
+ * `connection.admit` stub throws the Cordis nested-injection error, so a
+ * regression back to calling it from the handler fails the test.
+ */
+async function withWebServerAdmittedBoard(run) {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-moodboard-admitted-'))
+  const oldHome = process.env.DSH_HOME
+  try {
+    process.env.DSH_HOME = root
+    let route
+    let admitCalls = 0
+    const warnings = []
+    apply({
+      effect: (fn) => fn(),
+      webServer: { register: (value) => { route = value; return () => {} } },
+      tools: { register: () => () => {} },
+      systemPrompt: { section: () => () => {} },
+      connection: {
+        admit: () => {
+          admitCalls += 1
+          throw new Error('cannot get property "connection.authentication" without inject')
+        },
+      },
+      logger: { warn(message) { warnings.push(String(message)) } },
+      attachments: {},
+    })
+    const state = (peer) => new Promise((resolve) => {
+      const req = new EventEmitter()
+      req.method = 'GET'
+      req.url = '/moodboard/api/state'
+      req.headers = {}
+      req.resume = () => {}
+      let status, headers
+      route.handler(req, {
+        writeHead: (value, fields) => { status = value; headers = fields },
+        end: (value) => resolve({ status, headers, body: JSON.parse(value) }),
+      }, peer)
+      setImmediate(() => req.emit('end'))
+    })
+    await run({ route, state, admitCalls: () => admitCalls, warnings })
+  } finally {
+    if (oldHome === undefined) delete process.env.DSH_HOME
+    else process.env.DSH_HOME = oldHome
+    await rm(root, { recursive: true, force: true })
+  }
+}
 const upload = { data: 'aW1hZ2U=', mediaType: 'image/png', name: 'reference.png', tags: ['warm'], notes: 'Use soft spacing' }
+
+test('0.3.x WebServer-admitted Peer serves an empty board without calling connection.admit', async () => {
+  await withWebServerAdmittedBoard(async ({ route, state, admitCalls, warnings }) => {
+    const owner = await state({ principal: { kind: 'owner' } })
+    assert.equal(owner.status, 200, warnings.join('\n'))
+    assert.equal(owner.body.ok, true)
+    assert.deepEqual(owner.body.board.images, [])
+
+    assert.equal(route.kind, 'prefix')
+    assert.equal(route.path, '/moodboard')
+    assert.equal(route.auth, 'required', 'WebServer must run Connection admission for this route')
+
+    const guest = await state({ principal: { kind: 'guest' } })
+    assert.equal(guest.status, 403)
+    assert.equal(guest.body.error.code, 'forbidden')
+
+    assert.equal(admitCalls(), 0, 'the handler must not repeat Connection admission')
+  })
+})
 
 test('images, tags, notes and pins persist and reach model image blocks', async () => {
   await withBoard(async ({ request, tool, root }) => {

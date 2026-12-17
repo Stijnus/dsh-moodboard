@@ -57,7 +57,9 @@ Enable the **Moodboard** bundle on the Plugins page, then restart the Harness
 
 Requires Harness `>=0.2.1-rc.3 <0.4.0-0` and the Web profile. The Host half
 needs the `attachments`, `tools`, `systemPrompt`, `webServer` and `connection`
-services; the browser half needs the sidebar, layout and locale slots.
+services (`connection` is only used for the DSH 0.2.x admission fallback; DSH
+0.3.x WebServer admits the route and passes the owner Peer); the browser half
+needs the sidebar, layout and locale slots.
 
 In the **DeepSeek Harness desktop app or Web GUI**: **Plugins → Install**, then
 enter `dsh-moodboard`. That installs the package and enables the bundle in one
