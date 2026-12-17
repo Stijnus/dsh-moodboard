@@ -2,7 +2,8 @@
 
 Releases are tag-driven: pushing a `v*` tag runs
 `.github/workflows/release.yml`, which checks the tag against `package.json`,
-runs the tests, and publishes to npm with a provenance attestation.
+runs the tests, publishes to npm with a provenance attestation, and then
+creates the GitHub Release with the published npm tarball and its checksum.
 
 ## One-time setup: npm scope and trusted publishing
 
@@ -41,7 +42,17 @@ git push origin "v${release_version}"
 
 The tag push starts the release workflow. It checks that the tag matches
 `package.json`, runs `npm test`, skips an already published version, publishes
-with provenance, and waits until the version is visible on npm.
+with provenance, and waits until the version is visible on npm. After that, a
+second job creates the GitHub Release if it is missing, downloads the exact
+published tarball from the npm registry, verifies its registry integrity, and
+attaches:
+
+- `dsh-moodboard-<version>.tgz` — the published npm tarball
+- `dsh-moodboard-<version>.tgz.sha256` — its SHA-256 checksum
+
+The job also appends the tarball name, size, and SHA-256 to the release notes.
+It is idempotent: re-running it refreshes both assets and replaces the
+`### Release asset` notes section instead of duplicating it.
 
 ## Verify
 
@@ -50,6 +61,7 @@ npm test
 npm pack --dry-run
 npm view dsh-moodboard version
 npm view "dsh-moodboard@${release_version}" dist.attestations
+gh release view "v${release_version}" --json assets,body
 ```
 
 Then install the exact packed tarball into a throwaway profile and check the

@@ -1,6 +1,8 @@
 name: release
 
-# Publishes a tagged commit to npm with a provenance attestation.
+# Publishes a tagged commit to npm with a provenance attestation, then creates
+# the GitHub Release, attaches the exact npm tarball with a SHA-256 checksum
+# file, and records that checksum in the release notes.
 #
 # Auth is npm trusted publishing (OIDC): this workflow needs no NPM_TOKEN, but
 # the package must list this repository and workflow as a trusted publisher.
@@ -88,3 +90,99 @@ jobs:
           done
           echo "::error::Published version did not become visible within 10 minutes"
           exit 1
+
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release, upload its assets, and edit its notes
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Download the published npm tarball
+        id: tarball
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          const { name, version } = JSON.parse(readFileSync('package.json', 'utf8'));
+          if (`v${version}` !== process.env.GITHUB_REF_NAME) {
+            throw new Error(`tag ${process.env.GITHUB_REF_NAME} does not match package.json version ${version}`);
+          }
+          const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`);
+          if (!response.ok) throw new Error(`Registry lookup failed: ${response.status}`);
+          const metadata = await response.json();
+          const url = metadata.dist?.tarball;
+          if (!url) throw new Error('Published version has no tarball URL');
+          const download = await fetch(url);
+          if (!download.ok) throw new Error(`Tarball download failed: ${download.status}`);
+          const bytes = Buffer.from(await download.arrayBuffer());
+          const [algorithm, expected] = (metadata.dist.integrity ?? '').split('-');
+          if (!algorithm || !expected) throw new Error('Published version has no integrity hash');
+          const actual = createHash(algorithm).update(bytes).digest('base64');
+          if (actual !== expected) throw new Error('Downloaded tarball integrity does not match the registry');
+          const filename = new URL(url).pathname.split('/').pop();
+          const sha256 = createHash('sha256').update(bytes).digest('hex');
+          mkdirSync('release-assets', { recursive: true });
+          writeFileSync(`release-assets/${filename}`, bytes);
+          writeFileSync(`release-assets/${filename}.sha256`, `${sha256}  ${filename}\n`);
+          appendFileSync(process.env.GITHUB_OUTPUT, [
+            `filename=${filename}`,
+            `sha256=${sha256}`,
+            `size=${bytes.length}`,
+            '',
+          ].join('\n'));
+          console.log(`Downloaded ${filename} (${bytes.length} bytes), SHA-256 ${sha256}`);
+          JS
+
+      - name: Create the GitHub Release when missing
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $tag already exists"
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$tag" --generate-notes
+          fi
+
+      - name: Attach the npm tarball and checksum
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" --clobber \
+            "release-assets/${{ steps.tarball.outputs.filename }}" \
+            "release-assets/${{ steps.tarball.outputs.filename }}.sha256"
+
+      - name: Record the checksum in the release notes
+        env:
+          TARBALL: ${{ steps.tarball.outputs.filename }}
+          SHA256: ${{ steps.tarball.outputs.sha256 }}
+          SIZE: ${{ steps.tarball.outputs.size }}
+        run: |
+          notes=release-assets/release-notes.md
+          gh release view "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$notes"
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'release-assets/release-notes.md';
+          const marker = '### Release asset';
+          let body = readFileSync(path, 'utf8');
+          const existing = body.indexOf(marker);
+          if (existing !== -1) body = body.slice(0, existing);
+          const size = Number(process.env.SIZE).toLocaleString('en-US');
+          const section = [
+            marker,
+            '',
+            `- \`${process.env.TARBALL}\` (${size} bytes) — SHA-256: \`${process.env.SHA256}\``,
+            `- \`${process.env.TARBALL}.sha256\` — checksum file`,
+            '',
+          ].join('\n');
+          const prefix = body.trimEnd();
+          writeFileSync(path, `${prefix ? `${prefix}\n\n` : ''}${section}`);
+          JS
+          gh release edit "${GITHUB_REF_NAME}" --repo "$GITHUB_REPOSITORY" --notes-file "$notes"
