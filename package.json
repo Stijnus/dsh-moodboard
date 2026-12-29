@@ -1,6 +1,6 @@
 {
   "name": "dsh-moodboard",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "description": "Visual reference moodboard for DeepSeek Harness: capture links, Mobbin and Are.na references, pin a style guide, and turn inspiration into your own UI components.",
   "author": "stijnus",
   "license": "MIT",
@@ -64,7 +64,7 @@
       ]
     },
     "compatibility": {
-      "dsh": ">=0.2.1-rc.3 <0.4.0-0"
+      "dsh": ">=0.4.0-rc.1 <0.5.0-0"
     },
     "catalog": {
       "summary": {
@@ -75,7 +75,7 @@
     }
   },
   "engines": {
-    "dsh": ">=0.2.1-rc.3 <0.4.0-0"
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0"

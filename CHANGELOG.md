@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.8 — 2026-12-29
+
+### Changed
+
+- Support DeepSeek Harness 0.4.0-rc.1: `engines.dsh` now accepts
+  `>=0.4.0-rc.1 <0.5.0-0`. No runtime code change was needed; the plugin loads
+  on 0.4.0-rc.1.
+
 ## 0.4.7 — 2026-12-17
 
 ### Fixed

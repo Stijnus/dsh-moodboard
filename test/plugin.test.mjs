@@ -22,7 +22,7 @@ test('manifest declares the bundle, client half and runtime files', async () => 
   assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
   assert.equal(pkg.dsh.client.platform, 'web')
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'))
-  assert.match(pkg.engines.dsh, /0\.2\.1-rc\.3/)
+  assert.match(pkg.engines.dsh, /0\.4\.0-rc\.1/)
   for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'README.md']) {
     assert.ok(pkg.files.includes(file), `files must include ${file}`)
   }

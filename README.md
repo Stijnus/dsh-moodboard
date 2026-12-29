@@ -55,7 +55,7 @@ Enable the **Moodboard** bundle on the Plugins page, then restart the Harness
 
 ## Install
 
-Requires Harness `>=0.2.1-rc.3 <0.4.0-0` and the Web profile. The Host half
+Requires Harness `>=0.4.0-rc.1 <0.5.0-0` and the Web profile. The Host half
 needs the `attachments`, `tools`, `systemPrompt`, `webServer` and `connection`
 services (`connection` is only used for the DSH 0.2.x admission fallback; DSH
 0.3.x WebServer admits the route and passes the owner Peer); the browser half
