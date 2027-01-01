@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.4.10 — 2027-01-01
+
+### Fixed
+
+- **My Plugins → Latest release:** the Host version route now reads the installed
+  `package.json` version on every request instead of the version captured when the
+  Host module loaded, and a cached npm answer re-evaluates the status when that
+  version changes. A version bump in a linked checkout — or a release published
+  without reloading the plugin — no longer shows **Update available** for a copy
+  that is already current.
+
 ## 0.4.9 — 2027-01-01
 
 ### Added

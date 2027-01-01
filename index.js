@@ -65,6 +65,17 @@ const BOARD_VERSION = 1
 const PACKAGE_NAME = 'dsh-moodboard'
 const REPOSITORY_URL = 'https://github.com/Stijnus/dsh-moodboard'
 const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
+/** Read the installed manifest on each request so a linked bump shows at once. */
+function currentVersion() {
+  try {
+    const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version
+    if (typeof version === 'string' && version !== '') return version
+  } catch {
+    // A missing or unreadable manifest leaves the loaded version.
+  }
+  return packageJson.version
+}
 /** Request-body cap for the settings form (one key and a field). */
 const MAX_SETTINGS_BODY_BYTES = 8 * 1024
 const STYLE_GUIDE_SECTION = 'moodboard:style-guide'
@@ -181,7 +192,7 @@ export function apply(ctx) {
   store.start()
   const versionProbe = createVersionProbe({
     name: PACKAGE_NAME,
-    current: packageJson.version,
+    current: currentVersion,
     repository: REPOSITORY_URL,
   })
 
@@ -768,7 +779,7 @@ async function handleVersion(probe, response, url) {
   } catch {
     payload = {
       name: PACKAGE_NAME,
-      current: packageJson.version,
+      current: currentVersion(),
       latest: null,
       status: 'unreachable',
       registry: null,
