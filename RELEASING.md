@@ -1,9 +1,23 @@
 # Releasing
 
-Releases are tag-driven: pushing a `v*` tag runs
-`.github/workflows/release.yml`, which checks the tag against `package.json`,
-runs the tests, publishes to npm with a provenance attestation, and then
-creates the GitHub Release with the published npm tarball and its checksum.
+> **Shared release pipeline (current).** `.github/workflows/release.yml` is a
+> thin caller of the reusable workflow in
+> [`Stijnus/dsh-plugin-workflows`](https://github.com/Stijnus/dsh-plugin-workflows).
+> A `v*` tag validates the tag, installs, typechecks/builds/tests, publishes to
+> npm with provenance, creates the GitHub Release with the exact npm tarball and
+> SHA-256, records the publish time in `market-index.json` (this repository and
+> the suite index) and purges jsDelivr. **The market-index update is automatic**
+> — no manual edit or commit is needed after npm confirms the version.
+> `workflow_dispatch` is a dry run; set `sync_index=true` to refresh the indexes
+> for an already published version. Trusted-publishing setup and the release
+> steps below remain valid unless they mention a separate `github-release.yml`
+> or a manual market-index update.
+
+Releases are tag-driven: pushing a `v*` tag runs the shared reusable release
+workflow, which checks the tag against `package.json`, runs the tests and
+optional checks, publishes to npm with a provenance attestation, creates the
+GitHub Release with the verified npm tarball and checksum, and updates the
+market indexes.
 
 ## One-time setup: npm scope and trusted publishing
 
