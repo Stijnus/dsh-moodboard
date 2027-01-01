@@ -1,6 +1,6 @@
 {
   "name": "dsh-moodboard",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "description": "Visual reference moodboard for DeepSeek Harness: capture links, Mobbin and Are.na references, pin a style guide, and turn inspiration into your own UI components.",
   "author": "stijnus",
   "license": "MIT",
@@ -15,6 +15,7 @@
   "files": [
     "index.js",
     "sources.js",
+    "lib",
     "client.js",
     "cordis.patch.yml",
     "locale/*.json",
@@ -26,7 +27,7 @@
     "docs/INSPIRATION-WORKFLOW.md"
   ],
   "scripts": {
-    "test": "node --check index.js && node --check sources.js && node --check client.js && node --test test/plugin.test.mjs test/sources.test.mjs test/client-import.test.mjs test/cordis-injection.test.mjs",
+    "test": "node --check index.js && node --check sources.js && node --check client.js && node --test test/plugin.test.mjs test/sources.test.mjs test/client-import.test.mjs test/cordis-injection.test.mjs test/version.test.mjs test/version-ui.test.mjs",
     "pack:check": "npm pack --dry-run"
   },
   "keywords": [

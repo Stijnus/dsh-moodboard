@@ -30,6 +30,11 @@ CLI 只安装包，仍需在 Plugins 页面启用 **Moodboard** bundle。若侧�
 - **从参考到组件的工作流**：`moodboard` 工具新增 `sources` 与 `workflow`，系统提示词也内置「收集 → 筛选 → 提取 → 转译 → 构建 → 校验 → 记录」方法；说明见 [docs/INSPIRATION-WORKFLOW.md](./docs/INSPIRATION-WORKFLOW.md)。
 - **智能体工具 `moodboard`**：`active` 取风格指南、`query` 按标签查、`list` 列全部、`get` 取单张完整备注、`brief` 只取文字版风格描述、`import` 收录参考、`sources` 查看已配置来源、`workflow` 取工作流。
 - **HTTP 接口**：`/moodboard/api/*` 供面板与程序化读取，图片按附件版本号缓存。
+- **插件页设置与版本检查**：在 **Plugins → Moodboard → Settings** 管理 Mobbin 密钥，右侧栏显示 npm 最新发布与 **Check again**。
+
+## 插件页设置与版本检查
+
+**Plugins → Moodboard → Settings** 可以直接填写或清除 Mobbin API 密钥：表单通过 `POST /moodboard/api/settings` 原子写入 `<DSH_HOME>/moodboard/sources.json`（权限 0600，保留其他键），不会回显已保存的密钥，环境变量 `MOBBIN_API_KEY` 仍然优先。页面右侧的 **Version information** 栏会多出 **Latest release** 卡片：显示 npm 最新版本、状态（已是最新、有新版本、领先于 npm、尚未发布、无法连接等）与上次检查时间，点 **Check again** 通过 `GET /moodboard/api/version?refresh=1` 绕过 5 分钟缓存重新查询。链接安装的本地副本不会被卡片替换，请更新其 git 检出。
 
 ## 要求
 

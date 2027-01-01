@@ -26,16 +26,21 @@
 
 import { randomBytes } from 'node:crypto'
 import { chmod, copyFile, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { Buffer } from 'node:buffer'
 
+import { createVersionProbe } from './lib/version-check.js'
 import {
+  MAX_MOBBIN_API_KEY_CHARS,
   captureReferences,
   discoverReferences,
   readReferenceFiles,
   readSourceConfig,
+  readSourceSettings,
   sourceCatalog,
+  writeSourceConfig,
 } from './sources.js'
 
 /** Plugin name used by the Cordis loader. */
@@ -57,6 +62,11 @@ export const inject = ['attachments', 'tools', 'systemPrompt', 'webServer', 'con
 
 const PREFIX = '/moodboard'
 const BOARD_VERSION = 1
+const PACKAGE_NAME = 'dsh-moodboard'
+const REPOSITORY_URL = 'https://github.com/Stijnus/dsh-moodboard'
+const packageJson = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+/** Request-body cap for the settings form (one key and a field). */
+const MAX_SETTINGS_BODY_BYTES = 8 * 1024
 const STYLE_GUIDE_SECTION = 'moodboard:style-guide'
 const STYLE_GUIDE_ORDER = 2450
 const INSPIRATION_SECTION = 'moodboard:inspiration-workflow'
@@ -169,6 +179,11 @@ function httpError(code, message) {
 export function apply(ctx) {
   const store = createBoardStore(ctx)
   store.start()
+  const versionProbe = createVersionProbe({
+    name: PACKAGE_NAME,
+    current: packageJson.version,
+    repository: REPOSITORY_URL,
+  })
 
   ctx.effect(() =>
     ctx.webServer.register({
@@ -180,7 +195,7 @@ export function apply(ctx) {
       // (request, response); authorize() keeps that older path working.
       auth: 'required',
       handler: (request, response, peer) => {
-        void serve(store, ctx, request, response, peer).catch((error) => {
+        void serve(store, ctx, request, response, peer, versionProbe).catch((error) => {
           safeLog(ctx, 'warn', `moodboard: unhandled request failure: ${safeMessage(error)}`)
           if (response.writableEnded === true) return
           if (response.headersSent === true) {
@@ -484,14 +499,14 @@ function normalizeStoredAttachment(value) {
  * Serve one `/moodboard` request. Every failure is converted to the JSON error
  * envelope here; nothing escapes to the HTTP server.
  */
-async function serve(store, ctx, request, response, peer) {
+async function serve(store, ctx, request, response, peer, versionProbe) {
   try {
     if (!authorize(ctx, request, response, peer)) return
 
     const url = parseRequestUrl(request)
     const method = typeof request.method === 'string' ? request.method.toUpperCase() : 'GET'
     const segments = splitRoutePath(url.pathname)
-    await dispatch(store, ctx, request, response, method, segments, url)
+    await dispatch(store, ctx, request, response, method, segments, url, versionProbe)
   } catch (error) {
     if (response.writableEnded === true) return
     if (response.headersSent === true) {
@@ -550,7 +565,7 @@ function splitRoutePath(pathname) {
 }
 
 /** Route one request by method + segments. */
-async function dispatch(store, ctx, request, response, method, segments, url) {
+async function dispatch(store, ctx, request, response, method, segments, url, versionProbe) {
   if (segments.length === 0) throw httpError('not-found', 'no such moodboard endpoint')
 
   if (segments[0] === 'image') {
@@ -581,6 +596,13 @@ async function dispatch(store, ctx, request, response, method, segments, url) {
       case 'sources':
         requireMethod(method, 'GET')
         return handleSources(store, ctx, response)
+      case 'settings':
+        if (method === 'GET') return handleSettings(store, response)
+        if (method === 'POST') return handleSettingsUpdate(store, ctx, request, response)
+        throw httpError('method-not-allowed', 'this endpoint supports GET and POST only')
+      case 'version':
+        requireMethod(method, 'GET')
+        return handleVersion(versionProbe, response, url)
       case 'import':
         requireMethod(method, 'POST')
         return handleImport(store, ctx, request, response)
@@ -686,6 +708,76 @@ async function handleSources(store, ctx, response) {
     workflow: INSPIRATION_WORKFLOW,
     configPath: join(store.dataDir, 'sources.json'),
   })
+}
+
+/** One settings payload: never includes the saved key. */
+function settingsView(store) {
+  return { ok: true, ...readSourceSettings(store.dataDir) }
+}
+
+/**
+ * `GET /api/settings` — which inspiration settings are active, where the config
+ * file lives, and whether the environment or the file supplied the Mobbin key.
+ * The key itself is never returned.
+ */
+async function handleSettings(store, response) {
+  sendJson(response, 200, settingsView(store))
+}
+
+/**
+ * `POST /api/settings` — save or clear the Mobbin API key in the plugin's
+ * `sources.json`. An empty key clears the saved value; `MOBBIN_API_KEY` still
+ * wins over the file when the config is read.
+ */
+async function handleSettingsUpdate(store, ctx, request, response) {
+  const body = await readJsonBody(request, MAX_SETTINGS_BODY_BYTES, 'invalid-body')
+  const key = readMobbinKeyValue(body)
+  try {
+    await writeSourceConfig(store.dataDir, { mobbinApiKey: key })
+  } catch (error) {
+    safeLog(ctx, 'warn', `moodboard: could not persist ${join(store.dataDir, 'sources.json')}: ${safeMessage(error)}`)
+    throw httpError('storage-failed', 'the moodboard settings could not be saved to disk')
+  }
+  sendJson(response, 200, settingsView(store))
+}
+
+/** Validate the settings POST body: a single-line string; blank clears it. */
+function readMobbinKeyValue(body) {
+  if (!Object.hasOwn(body, 'mobbinApiKey')) throw httpError('invalid-body', 'mobbinApiKey is required')
+  const value = body.mobbinApiKey
+  if (typeof value !== 'string') throw httpError('invalid-body', 'mobbinApiKey must be a string')
+  const key = value.trim()
+  if (key.length > MAX_MOBBIN_API_KEY_CHARS) {
+    throw httpError('invalid-body', `mobbinApiKey must be ${MAX_MOBBIN_API_KEY_CHARS} characters or fewer`)
+  }
+  if (/[\r\n]/u.test(key)) throw httpError('invalid-body', 'mobbinApiKey must be a single line')
+  return key
+}
+
+/**
+ * `GET /api/version` — report the latest npm release beside the running
+ * version for a locally linked copy. The probe caches a successful answer for
+ * five minutes; `?refresh=1` (Check again) asks the registry again. Registry
+ * failures become a status value so the Plugins page can offer a retry instead
+ * of an HTTP error.
+ */
+async function handleVersion(probe, response, url) {
+  let payload
+  try {
+    payload = await probe(url.searchParams.get('refresh') === '1')
+  } catch {
+    payload = {
+      name: PACKAGE_NAME,
+      current: packageJson.version,
+      latest: null,
+      status: 'unreachable',
+      registry: null,
+      npmUrl: `https://www.npmjs.com/package/${PACKAGE_NAME}`,
+      releaseUrl: `${REPOSITORY_URL}/releases/latest`,
+      checkedAt: Date.now(),
+    }
+  }
+  sendJson(response, 200, { ok: true, ...payload })
 }
 
 /**

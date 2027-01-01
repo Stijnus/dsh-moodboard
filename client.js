@@ -6,7 +6,8 @@
  * directive into the draft.
  *
  * Plain browser JavaScript loaded by the Harness module loader: the factory may
- * require only `react`; no build step, no JSX, no third-party modules.
+ * require only `react` and `react-dom`; no build step, no JSX, no third-party
+ * modules.
  *
  * The Host half owns persistence and the HTTP API under `/moodboard`; this
  * module only calls it and renders the result. All state lives in one
@@ -18,6 +19,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react')
     const h = React.createElement
+    const ReactDOM = require('react-dom')
     const { useState, useEffect, useRef, useMemo, useSyncExternalStore } = React
     /** `React.memo` when available (the verification harness's mini React has none). */
     const memo = typeof React.memo === 'function' ? React.memo : (component) => component
@@ -34,6 +36,9 @@ window.__ModuleLoader__.load({
     const REVISION_PATH = '/moodboard/api/revision'
     const IMPORT_PATH = '/moodboard/api/import'
     const SOURCES_PATH = '/moodboard/api/sources'
+    const SETTINGS_PATH = '/moodboard/api/settings'
+    const VERSION_PATH = '/moodboard/api/version'
+    const PACKAGE_NAME = 'dsh-moodboard'
     /** How often the panel looks for board writes made outside this client. */
     const REVISION_POLL_MS = 3000
     /** A hung revision read must not stall the poll forever. */
@@ -348,6 +353,44 @@ window.__ModuleLoader__.load({
         importWorkflowUnavailable: 'The workflow text is not available yet.',
         importWorkflowCopyFailed: 'Could not copy the workflow: {message}',
         importDone: 'Close',
+
+        summary: 'Mobbin API key, inspiration source status, and version status.',
+        settingsTitle: 'Inspiration sources',
+        settingsLoading: 'Loading settings…',
+        settingsLoadFailed: 'Could not load the settings: {message}',
+        settingsSaveFailed: 'Could not save the settings: {message}',
+        settingsMobbinLabel: 'Mobbin API key',
+        settingsMobbinPlaceholder: 'Paste your Mobbin Team/Enterprise API key',
+        settingsMobbinHint: 'Stored in {path}. The MOBBIN_API_KEY environment variable wins over the file.',
+        settingsMobbinEnvNote: 'MOBBIN_API_KEY is set in the environment and takes precedence over the saved key.',
+        settingsConfiguredEnv: 'Connected via MOBBIN_API_KEY',
+        settingsConfiguredFile: 'Connected from the saved file',
+        settingsNotConfigured: 'Not configured — Mobbin search is disabled.',
+        settingsArenaNote: 'Are.na and link capture work without a key.',
+        settingsEmptyHint: 'Saving an empty field removes the saved key.',
+        settingsSave: 'Save key',
+        settingsSaving: 'Saving…',
+        settingsSaved: 'Mobbin key saved.',
+        settingsCleared: 'Saved Mobbin key removed.',
+        versionTitle: 'Version information',
+        versionRailTitle: 'Latest release',
+        versionCheck: 'Check again',
+        versionChecking: 'Checking…',
+        versionUpToDate: 'Up to date',
+        versionAvailable: 'Update available: {version}',
+        versionAhead: 'Ahead of npm',
+        versionAheadDetail: 'This local copy ({current}) is newer than the latest release ({latest}).',
+        versionUnpublished: 'Not published on npm',
+        versionUnpublishedDetail: 'There is no release to compare with this build.',
+        versionUnreachable: 'Couldn’t check for updates',
+        versionUnreachableDetail: 'The npm registry could not be reached. Try again later.',
+        versionUnknown: 'Couldn’t compare versions',
+        versionUnknownDetail: 'Installed {current}, latest {latest}.',
+        versionLastChecked: 'Last checked at {time}',
+        versionCurrent: 'Current version',
+        versionLatest: 'Latest version',
+        versionRelease: 'View release',
+        versionLinkedNote: 'This copy is linked from a local folder. Update its git checkout to pick up a new release.',
       },
       zh: {
         panel: '灵感板',
@@ -617,6 +660,44 @@ window.__ModuleLoader__.load({
         importWorkflowUnavailable: '工作流文本尚不可用。',
         importWorkflowCopyFailed: '无法复制工作流：{message}',
         importDone: '关闭',
+
+        summary: 'Mobbin API 密钥、灵感来源状态与版本状态。',
+        settingsTitle: '灵感来源',
+        settingsLoading: '正在加载设置…',
+        settingsLoadFailed: '无法加载设置：{message}',
+        settingsSaveFailed: '无法保存设置：{message}',
+        settingsMobbinLabel: 'Mobbin API 密钥',
+        settingsMobbinPlaceholder: '粘贴 Mobbin Team/Enterprise API 密钥',
+        settingsMobbinHint: '保存在 {path}。环境变量 MOBBIN_API_KEY 的优先级高于该文件。',
+        settingsMobbinEnvNote: '已设置环境变量 MOBBIN_API_KEY，它会覆盖已保存的密钥。',
+        settingsConfiguredEnv: '已通过 MOBBIN_API_KEY 连接',
+        settingsConfiguredFile: '已通过保存的文件连接',
+        settingsNotConfigured: '未配置——Mobbin 搜索已禁用。',
+        settingsArenaNote: 'Are.na 与链接收录无需密钥即可使用。',
+        settingsEmptyHint: '保存空字段会移除已保存的密钥。',
+        settingsSave: '保存密钥',
+        settingsSaving: '保存中…',
+        settingsSaved: '已保存 Mobbin 密钥。',
+        settingsCleared: '已移除保存的 Mobbin 密钥。',
+        versionTitle: '版本信息',
+        versionRailTitle: '最新发布',
+        versionCheck: '重新检查',
+        versionChecking: '正在检查…',
+        versionUpToDate: '已是最新版本',
+        versionAvailable: '有新版本：{version}',
+        versionAhead: '领先于 npm 版本',
+        versionAheadDetail: '本地副本（{current}）比最新发布版本（{latest}）更新。',
+        versionUnpublished: '尚未发布到 npm',
+        versionUnpublishedDetail: '没有可与此构建比较的发布版本。',
+        versionUnreachable: '无法检查更新',
+        versionUnreachableDetail: '无法连接 npm registry，请稍后重试。',
+        versionUnknown: '无法比较版本',
+        versionUnknownDetail: '已安装 {current}，最新 {latest}。',
+        versionLastChecked: '上次检查于 {time}',
+        versionCurrent: '当前版本',
+        versionLatest: '最新版本',
+        versionRelease: '查看发布',
+        versionLinkedNote: '此副本从本地文件夹链接。请更新其 git 检出以获取新版本。',
       },
     }
 
@@ -6864,9 +6945,385 @@ window.__ModuleLoader__.load({
     }
 
     // ---------------------------------------------------------------------------
-    // Plugin entry
+    // My Plugins: Settings tab + version check
     // ---------------------------------------------------------------------------
 
+    const SETTINGS_CSS = [
+      '.dsh-mb-settings{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:640px;padding:16px 0}',
+      '.dsh-mb-settings__head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}',
+      '.dsh-mb-settings__title{margin:0;font-size:13px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}',
+      '.dsh-mb-settings__state{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-size:11px;line-height:16px;background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 14%,transparent);color:var(--dsw-alias-state-warn-primary)}',
+      '.dsh-mb-settings__state[data-tone="ok"]{background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);color:var(--dsw-alias-state-success-primary)}',
+      '.dsh-mb-settings__state[data-tone="info"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 10%,transparent);color:var(--dsw-alias-label-primary)}',
+      '.dsh-mb-settings__form{display:grid;gap:8px}',
+      '.dsh-mb-settings__label{font-size:12px;line-height:18px;font-weight:500;color:var(--dsw-alias-label-primary)}',
+      '.dsh-mb-settings__row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
+      '.dsh-mb-settings__input{box-sizing:border-box;flex:1 1 240px;min-height:32px;padding:4px 8px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-fill-l3);color:var(--dsw-alias-label-primary);font:inherit}',
+      '.dsh-mb-settings__input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '.dsh-mb-settings__save{box-sizing:border-box;min-height:32px;padding:4px 12px;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:var(--dsw-alias-fill-l3);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;cursor:pointer}',
+      '.dsh-mb-settings__save:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '.dsh-mb-settings__save:disabled{opacity:.5;cursor:default}',
+      '.dsh-mb-settings__note{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
+      '.dsh-mb-settings__status{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-state-success-primary)}',
+      '.dsh-mb-settings__status[data-tone="error"]{color:var(--dsw-alias-state-error-primary)}',
+      '@media (hover:hover){.dsh-mb-settings__save:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}}',
+    ].join('')
+
+    /**
+     * Settings for My Plugins -> Moodboard -> Settings. The Host owns the only
+     * user-configurable setting (the Mobbin API key in sources.json); this form
+     * reads the safe status and saves through the same file the import dialog
+     * reads. The saved key itself never comes back to the browser.
+     */
+    function MoodboardSetting({ t }) {
+      const [settings, setSettings] = useState(null)
+      const [loading, setLoading] = useState(true)
+      const [loadError, setLoadError] = useState('')
+      const [value, setValue] = useState('')
+      const [saving, setSaving] = useState(false)
+      const [saveError, setSaveError] = useState('')
+      const [notice, setNotice] = useState('')
+      const sequence = useRef(0)
+
+      useEffect(() => {
+        const current = ++sequence.current
+        setLoading(true)
+        fetch(SETTINGS_PATH, { headers: { accept: 'application/json' } })
+          .then(async (response) => {
+            if (!response || response.ok !== true) throw new Error('HTTP ' + (response ? response.status : 0))
+            return response.json()
+          })
+          .then((payload) => {
+            if (current !== sequence.current) return
+            if (payload === null || typeof payload !== 'object' || payload.ok !== true) {
+              throw new Error(t('settingsLoadFailed', { message: 'invalid payload' }))
+            }
+            setSettings(payload)
+            setLoadError('')
+          })
+          .catch((error) => {
+            if (current !== sequence.current) return
+            setLoadError(messageOf(error))
+          })
+          .finally(() => {
+            if (current === sequence.current) setLoading(false)
+          })
+        return () => {
+          sequence.current += 1
+        }
+      }, [])
+
+      async function save(event) {
+        if (event !== undefined && event !== null && typeof event.preventDefault === 'function') event.preventDefault()
+        if (saving) return
+        const submitted = value.trim()
+        setSaving(true)
+        setSaveError('')
+        setNotice('')
+        try {
+          const response = await fetch(SETTINGS_PATH, {
+            method: 'POST',
+            headers: { accept: 'application/json', 'content-type': 'application/json' },
+            body: JSON.stringify({ mobbinApiKey: submitted }),
+          })
+          if (!response || response.ok !== true) throw new Error('HTTP ' + (response ? response.status : 0))
+          const payload = await response.json()
+          if (payload === null || typeof payload !== 'object' || payload.ok !== true) {
+            throw new Error(t('settingsSaveFailed', { message: 'invalid payload' }))
+          }
+          setSettings(payload)
+          setValue('')
+          setNotice(submitted === '' ? 'settingsCleared' : 'settingsSaved')
+        } catch (error) {
+          setSaveError(messageOf(error))
+        } finally {
+          setSaving(false)
+        }
+      }
+
+      const configuration = settings !== null && typeof settings === 'object' ? settings : null
+      const mobbin = configuration !== null && configuration.mobbin !== null && typeof configuration.mobbin === 'object'
+        ? configuration.mobbin
+        : null
+      const configured = mobbin !== null && mobbin.configured === true
+      const source = mobbin !== null && typeof mobbin.source === 'string' ? mobbin.source : null
+      const envSet = mobbin !== null && mobbin.envSet === true
+      const fileConfigured = mobbin !== null && mobbin.fileConfigured === true
+      const configPath = configuration !== null && typeof configuration.configPath === 'string' && configuration.configPath !== ''
+        ? configuration.configPath
+        : IMPORT_CONFIG_PATH_FALLBACK
+      const statusKey = source === 'env' ? 'settingsConfiguredEnv' : configured ? 'settingsConfiguredFile' : 'settingsNotConfigured'
+      const statusTone = configured ? (source === 'env' ? 'info' : 'ok') : 'warn'
+      const canSave = !saving && !loading && (value.trim() !== '' || fileConfigured)
+
+      return h(
+        'div',
+        { className: 'dsh-mb-settings', 'data-plugin-moodboard-settings': '' },
+        injectStyle('dsh-mb-settings-css', SETTINGS_CSS),
+        h(
+          'div',
+          { className: 'dsh-mb-settings__head' },
+          h('h4', { className: 'dsh-mb-settings__title' }, t('settingsTitle')),
+          loading ? null : h('span', { className: 'dsh-mb-settings__state', 'data-tone': statusTone }, t(statusKey)),
+        ),
+        loading
+          ? h('p', { className: 'dsh-mb-settings__note', role: 'status' }, t('settingsLoading'))
+          : loadError !== ''
+            ? h('p', { className: 'dsh-mb-settings__note', role: 'alert' }, t('settingsLoadFailed', { message: loadError }))
+            : h(
+                'form',
+                { className: 'dsh-mb-settings__form', onSubmit: save },
+                h('label', { className: 'dsh-mb-settings__label', htmlFor: 'dsh-mb-settings-mobbin-key' }, t('settingsMobbinLabel')),
+                h(
+                  'div',
+                  { className: 'dsh-mb-settings__row' },
+                  h('input', {
+                    id: 'dsh-mb-settings-mobbin-key',
+                    className: 'dsh-mb-settings__input',
+                    type: 'password',
+                    autoComplete: 'off',
+                    spellCheck: false,
+                    value,
+                    placeholder: t('settingsMobbinPlaceholder'),
+                    disabled: saving,
+                    onChange: (event) => {
+                      setValue(event.target.value)
+                      setNotice('')
+                      setSaveError('')
+                    },
+                  }),
+                  h(
+                    'button',
+                    { type: 'submit', className: 'dsh-mb-settings__save', disabled: !canSave },
+                    saving ? t('settingsSaving') : t('settingsSave'),
+                  ),
+                ),
+                h('p', { className: 'dsh-mb-settings__note' }, t('settingsMobbinHint', { path: configPath })),
+                envSet ? h('p', { className: 'dsh-mb-settings__note', role: 'status' }, t('settingsMobbinEnvNote')) : null,
+                h('p', { className: 'dsh-mb-settings__note' }, t('settingsEmptyHint')),
+                h('p', { className: 'dsh-mb-settings__note' }, t('settingsArenaNote')),
+                notice === '' ? null : h('p', { className: 'dsh-mb-settings__status', role: 'status' }, t(notice)),
+                saveError === ''
+                  ? null
+                  : h('p', { className: 'dsh-mb-settings__status', role: 'alert', 'data-tone': 'error' }, t('settingsSaveFailed', { message: saveError })),
+              ),
+      )
+    }
+
+    const VERSION_CSS = [
+      '.dsh-mb-version{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:720px;margin-top:24px;padding-top:20px;border-top:.5px solid var(--dsw-alias-border-l2)}',
+      '.dsh-mb-version__head{display:flex;align-items:center;justify-content:space-between;gap:12px}',
+      '.dsh-mb-version__title{margin:0;font-size:13px;font-weight:600;line-height:20px;color:var(--dsw-alias-label-primary)}',
+      '.dsh-mb-version__check{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;padding:4px 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:18px;cursor:pointer}',
+      '.dsh-mb-version__check:disabled{opacity:.5;cursor:default}',
+      '.dsh-mb-version__check:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
+      '.dsh-mb-version__panel{display:flex;align-items:center;gap:12px;padding:12px 14px;border:.5px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-alias-bg-layer-2)}',
+      '.dsh-mb-version__glyph{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:color-mix(in srgb,var(--dsw-alias-state-success-primary) 14%,transparent);color:var(--dsw-alias-state-success-primary)}',
+      '.dsh-mb-version__glyph[data-tone="info"]{background:color-mix(in srgb,var(--dsw-alias-brand-primary) 14%,transparent);color:var(--dsw-alias-brand-primary)}',
+      '.dsh-mb-version__glyph[data-tone="warn"]{background:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 16%,transparent);color:var(--dsw-alias-state-warn-primary)}',
+      '.dsh-mb-version__glyph[data-tone="error"]{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent);color:var(--dsw-alias-state-error-primary)}',
+      '.dsh-mb-version__text{display:grid;gap:2px;min-width:0}',
+      '.dsh-mb-version__status{font-size:13px;font-weight:500;line-height:20px;color:var(--dsw-alias-label-primary)}',
+      '.dsh-mb-version__sub{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
+      '.dsh-mb-version__facts{display:flex;flex-wrap:wrap;gap:12px 40px;margin:0}',
+      '.dsh-mb-version__fact{display:grid;gap:2px}',
+      '.dsh-mb-version__fact dt{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}',
+      '.dsh-mb-version__fact dd{margin:0;font-size:13px;line-height:20px;color:var(--dsw-alias-label-primary);font-variant-numeric:tabular-nums}',
+      '.dsh-mb-version__footer{display:grid;gap:6px}',
+      '.dsh-mb-version__link{justify-self:start;font-size:12px;line-height:18px;color:var(--dsw-alias-brand-primary);text-decoration:none}',
+      '.dsh-mb-version__note{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary)}',
+      '.dsh-mb-version__spinner{box-sizing:border-box;width:14px;height:14px;border:2px solid var(--dsw-alias-state-idle-primary,var(--dsw-alias-border-l2));border-top-color:var(--dsw-alias-label-primary);border-radius:50%;animation:dsh-mb-version-spin .8s linear infinite}',
+      '@keyframes dsh-mb-version-spin{to{transform:rotate(360deg)}}',
+      '@media (hover:hover){.dsh-mb-version__check:hover:not(:disabled){background:var(--dsw-alias-bg-layer-2)}.dsh-mb-version__link:hover{text-decoration:underline}}',
+      '@media (prefers-reduced-motion:reduce){.dsh-mb-version__spinner{animation:none}}',
+      '.dsh-mb-version--rail{max-width:none;margin-top:0;padding-top:0;border-top:0;gap:10px}',
+    ].join('')
+
+    function versionPad2(value) {
+      return String(value).padStart(2, '0')
+    }
+
+    /** Local wall-clock time of a check, as 24-hour HH:MM. */
+    function formatVersionCheckedAt(milliseconds) {
+      const date = new Date(milliseconds)
+      return versionPad2(date.getHours()) + ':' + versionPad2(date.getMinutes())
+    }
+
+    /** Inline refresh glyph; built when rendered so the module factory never calls h at load time. */
+    function VersionRefreshGlyph() {
+      return h('svg', { viewBox: '0 0 16 16', width: 13, height: 13, fill: 'none', stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true' },
+        h('path', { d: 'M13 8a5 5 0 1 1-1.5-3.6' }),
+        h('path', { d: 'M13.4 2.8v3h-3' }),
+      )
+    }
+
+    const VERSION_GLYPH_PATHS = {
+      ok: [['path', { key: 'check', d: 'M3.2 8.4l3 3 6.6-6.8' }]],
+      info: [
+        ['path', { key: 'shaft', d: 'M8 2.6v8.2' }],
+        ['path', { key: 'head', d: 'M4.8 7.6L8 10.8l3.2-3.2' }],
+        ['path', { key: 'base', d: 'M3 13.4h10' }],
+      ],
+      warn: [
+        ['path', { key: 'triangle', d: 'M8 2.4l6 10.4H2z' }],
+        ['path', { key: 'mark', d: 'M8 6.2v3.4' }],
+        ['circle', { key: 'dot', cx: 8, cy: 11.6, r: 0.6, fill: 'currentColor', stroke: 'none' }],
+      ],
+      error: [
+        ['circle', { key: 'circle', cx: 8, cy: 8, r: 5.6 }],
+        ['path', { key: 'x1', d: 'M5.8 5.8l4.4 4.4' }],
+        ['path', { key: 'x2', d: 'M10.2 5.8l-4.4 4.4' }],
+      ],
+    }
+
+    function VersionGlyph({ tone }) {
+      const paths = VERSION_GLYPH_PATHS[tone] ?? VERSION_GLYPH_PATHS.warn
+      return h('span', { className: 'dsh-mb-version__glyph', 'data-tone': tone, 'aria-hidden': 'true' },
+        h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round' },
+          ...paths.map(([type, props]) => h(type, props))),
+      )
+    }
+
+    /**
+     * Latest release on the Moodboard plugin page. The Host asks npm for the
+     * latest release; this card compares it with the running package and lets
+     * the user ask again. A linked local copy is never replaced here.
+     */
+    function VersionInformation({ t }) {
+      const [result, setResult] = useState(null)
+      const [failed, setFailed] = useState(false)
+      const [busy, setBusy] = useState(true)
+      const sequence = useRef(0)
+
+      async function load(refresh) {
+        const current = ++sequence.current
+        setBusy(true)
+        setFailed(false)
+        try {
+          const response = await fetch(VERSION_PATH + (refresh ? '?refresh=1' : ''), { headers: { accept: 'application/json' } })
+          if (!response || response.ok !== true) throw new Error('HTTP ' + (response ? response.status : 0))
+          const value = await response.json()
+          if (current !== sequence.current) return
+          setResult(value)
+        } catch {
+          if (current !== sequence.current) return
+          setFailed(true)
+        } finally {
+          if (current === sequence.current) setBusy(false)
+        }
+      }
+
+      useEffect(() => {
+        void load(false)
+        return () => { sequence.current += 1 }
+      }, [])
+
+      let tone = 'ok'
+      let title = t('versionChecking')
+      let sub = null
+      const checkedAt = result !== null && typeof result === 'object' && Number.isFinite(result.checkedAt)
+        ? formatVersionCheckedAt(result.checkedAt)
+        : null
+      if (failed) {
+        tone = 'error'
+        title = t('versionUnreachable')
+        sub = t('versionUnreachableDetail')
+      } else if (result !== null && typeof result === 'object') {
+        if (result.status === 'update-available') {
+          tone = 'info'
+          title = t('versionAvailable', { version: result.latest })
+          sub = checkedAt === null ? null : t('versionLastChecked', { time: checkedAt })
+        } else if (result.status === 'ahead') {
+          tone = 'info'
+          title = t('versionAhead')
+          sub = t('versionAheadDetail', { current: result.current, latest: result.latest })
+        } else if (result.status === 'unpublished') {
+          tone = 'warn'
+          title = t('versionUnpublished')
+          sub = t('versionUnpublishedDetail')
+        } else if (result.status === 'unknown') {
+          tone = 'warn'
+          title = t('versionUnknown')
+          sub = t('versionUnknownDetail', { current: result.current, latest: result.latest })
+        } else if (result.status === 'unreachable') {
+          tone = 'error'
+          title = t('versionUnreachable')
+          sub = t('versionUnreachableDetail')
+        } else {
+          title = t('versionUpToDate')
+          sub = checkedAt === null ? null : t('versionLastChecked', { time: checkedAt })
+        }
+      }
+
+      const facts = result !== null && typeof result === 'object' && typeof result.latest === 'string'
+        ? h('dl', { className: 'dsh-mb-version__facts' },
+            h('div', { className: 'dsh-mb-version__fact' }, h('dt', null, t('versionLatest')), h('dd', null, result.latest)),
+          )
+        : null
+      const footer = result !== null && typeof result === 'object' && result.status === 'update-available'
+        ? h('div', { className: 'dsh-mb-version__footer' },
+            typeof result.releaseUrl === 'string'
+              ? h('a', { className: 'dsh-mb-version__link', href: result.releaseUrl, target: '_blank', rel: 'noopener noreferrer' }, t('versionRelease'))
+              : null,
+            h('p', { className: 'dsh-mb-version__note' }, t('versionLinkedNote')),
+          )
+        : null
+
+      return h('div', {
+        className: 'dsh-mb-version dsh-mb-version--rail',
+        'data-plugin-version-check': busy && result === null ? 'checking' : failed ? 'error' : (result?.status ?? 'unknown'),
+      },
+        h('style', null, VERSION_CSS),
+        h('div', { className: 'dsh-mb-version__head' },
+          h('h4', { className: 'dsh-mb-version__title' }, t('versionRailTitle')),
+          h('button', { type: 'button', className: 'dsh-mb-version__check', disabled: busy, onClick: () => { void load(true) } },
+            h(VersionRefreshGlyph),
+            h('span', null, busy ? t('versionChecking') : t('versionCheck')),
+          ),
+        ),
+        h('div', { className: 'dsh-mb-version__panel', role: 'status', 'aria-live': 'polite' },
+          busy && result === null
+            ? h('span', { className: 'dsh-mb-version__spinner', 'aria-hidden': 'true' })
+            : h(VersionGlyph, { tone }),
+          h('div', { className: 'dsh-mb-version__text' },
+            h('span', { className: 'dsh-mb-version__status' }, title),
+            sub === null ? null : h('span', { className: 'dsh-mb-version__sub' }, sub),
+          ),
+        ),
+        facts,
+        footer,
+      )
+    }
+
+    const VERSION_RAIL_SELECTOR = '[data-plugin-detail="' + PACKAGE_NAME + '"] [data-package-info]'
+
+    /**
+     * The plugin page owns the right-hand version rail but declares no slot
+     * inside it. Mount the status card as the rail's last child, after the
+     * native version facts, so it stays beside the settings instead of
+     * scrolling below the form. The card is never rendered in the main column.
+     */
+    function VersionRail({ t }) {
+      const [mount, setMount] = useState(null)
+      useEffect(() => {
+        if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return undefined
+        const aside = document.querySelector(VERSION_RAIL_SELECTOR)
+        if (aside === null || typeof aside.append !== 'function') return undefined
+        const container = document.createElement('div')
+        container.className = 'dsh-mb-version-rail'
+        container.setAttribute('data-plugin-version-rail', '')
+        aside.append(container)
+        setMount(container)
+        return () => { container.remove() }
+      }, [])
+      if (mount === null) return null
+      return ReactDOM.createPortal(h(VersionInformation, { t }), mount)
+    }
+
+
+    // ---------------------------------------------------------------------------
+    // Plugin entry
+    // ---------------------------------------------------------------------------
 
     return {
       inject: ['slots', 'locale'],
@@ -6908,6 +7365,22 @@ window.__ModuleLoader__.load({
               locale: NS,
             },
             MoodboardPage,
+          ),
+        )
+
+        // The plugin's settings surface on My Plugins -> Moodboard -> Settings.
+        ctx.slots.inject('plugins.bundle.config', () =>
+          ctx.slots.register(
+            { name: 'plugins.bundle.config', key: PACKAGE_NAME },
+            (props) => (props?.view === 'summary' ? h('span', null, t('summary')) : h(MoodboardSetting, { t })),
+          ),
+        )
+
+        // Version check beside the settings for this locally linked bundle.
+        ctx.slots.inject('plugins.bundle.settings', () =>
+          ctx.slots.register(
+            { name: 'plugins.bundle.settings', id: 'moodboard-version', order: 60, label: () => t('versionTitle') },
+            (props) => (props?.subject?.pkg?.name === PACKAGE_NAME ? h(VersionRail, { t }) : null),
           ),
         )
 

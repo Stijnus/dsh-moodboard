@@ -109,7 +109,7 @@ test('0.3.0 client keeps the browser-module constraints and intake routes', asyn
   assert.doesNotMatch(source, /^\s*import\s/m, 'no ESM imports in the browser half')
   const requires = [...source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((match) => match[1])
   for (const name of requires) {
-    assert.ok(name === 'react' || name === 'react/jsx-runtime', `unexpected client require: ${name}`)
+    assert.ok(name === 'react' || name === 'react/jsx-runtime' || name === 'react-dom', `unexpected client require: ${name}`)
   }
   for (const anchor of [
     '/moodboard/api/import',

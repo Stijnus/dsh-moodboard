@@ -23,7 +23,7 @@ test('manifest declares the bundle, client half and runtime files', async () => 
   assert.equal(pkg.dsh.client.platform, 'web')
   assert.ok(pkg.dsh.client.inject.includes('@deepseek-ai/dsh-client-locale'))
   assert.match(pkg.engines.dsh, /0\.4\.0-rc\.1/)
-  for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'icon.svg', 'README.md']) {
+  for (const file of ['index.js', 'client.js', 'lib', 'cordis.patch.yml', 'icon.svg', 'README.md']) {
     assert.ok(pkg.files.includes(file), `files must include ${file}`)
   }
   assert.ok(pkg.files.includes('locale/*.json'))
@@ -49,7 +49,7 @@ test('host half imports only node builtins and registers its surfaces', async ()
   const specifiers = [...source.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((match) => match[1])
   for (const specifier of specifiers) {
     assert.ok(
-      specifier.startsWith('node:') || specifier === './sources.js',
+      specifier.startsWith('node:') || specifier === './sources.js' || specifier === './lib/version-check.js',
       `unexpected host import: ${specifier}`,
     )
   }
@@ -72,7 +72,9 @@ test('client half loads under the package id with allowed requires only', async 
   assert.equal(loader[1], 'dsh-moodboard')
   assert.doesNotMatch(source, /^\s*import\s/m)
   const requires = [...source.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)].map((match) => match[1])
-  for (const name of requires) assert.ok(name === 'react' || name === 'react/jsx-runtime', `unexpected client require: ${name}`)
+  for (const name of requires) {
+    assert.ok(name === 'react' || name === 'react/jsx-runtime' || name === 'react-dom', `unexpected client require: ${name}`)
+  }
   for (const anchor of [
     "name: 'sidebar.panellist'",
     "id: 'moodboard'",

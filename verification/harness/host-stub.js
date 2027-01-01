@@ -365,6 +365,9 @@
       const require = (name) => {
         if (name === 'react') return window.MiniReact
         if (name === 'react/jsx-runtime') return window.MiniReact
+        // The plugin client imports react-dom only for the My Plugins version
+        // rail portal, which this harness never mounts.
+        if (name === 'react-dom') return { createPortal: (children) => children }
         throw new Error(`mini-host: unexpected require(${JSON.stringify(name)})`)
       }
       const exportsObject = definition.factory(require)

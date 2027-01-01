@@ -27,9 +27,10 @@
  * pre-check and a private one for the connection (DNS rebinding) is refused.
  */
 
+import { randomBytes } from 'node:crypto'
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { readFileSync, statSync } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
+import { chmod, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { request as httpRequest } from 'node:http'
 import { request as httpsRequest } from 'node:https'
 import { isIP } from 'node:net'
@@ -65,6 +66,9 @@ const IMAGE_MEDIA_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'ima
 
 /** `sources.json` read bound. */
 const MAX_CONFIG_BYTES = 64 * 1024
+
+/** Longest accepted Mobbin API key (settings form bound). */
+export const MAX_MOBBIN_API_KEY_CHARS = 500
 
 /** Draft field bounds. */
 const MAX_URL_CHARS = 2000
@@ -320,6 +324,31 @@ function readEnvKey() {
   return key === '' ? null : key
 }
 
+/** Read the Mobbin key from `<dataDir>/sources.json`, or `null`. Never throws. */
+function readFileMobbinKey(dataDir) {
+  if (typeof dataDir !== 'string' || dataDir.trim() === '') return null
+  let configPath
+  try {
+    configPath = join(dataDir, 'sources.json')
+  } catch {
+    return null
+  }
+  try {
+    const stats = statSync(configPath)
+    if (!stats.isFile() || stats.size < 1 || stats.size > MAX_CONFIG_BYTES) return null
+    const raw = readFileSync(configPath, 'utf8')
+    if (utf8ByteLength(raw) > MAX_CONFIG_BYTES) return null
+    const parsed = JSON.parse(raw)
+    if (!isPlainObject(parsed)) return null
+    const value = parsed.mobbinApiKey ?? parsed.mobbin_api_key
+    if (typeof value !== 'string') return null
+    const key = value.trim()
+    return key === '' ? null : key
+  } catch {
+    return null
+  }
+}
+
 /**
  * Read the optional `<dataDir>/sources.json` config. Never throws and never
  * logs the key. `MOBBIN_API_KEY` wins over the file.
@@ -327,33 +356,84 @@ function readEnvKey() {
  * @returns `{ mobbinApiKey: string|null, mobbinKeySource: 'env'|'file'|null }`.
  */
 export function readSourceConfig(dataDir) {
-  const fallback = { mobbinApiKey: null, mobbinKeySource: null }
   const envKey = readEnvKey()
   if (envKey !== null) return { mobbinApiKey: envKey, mobbinKeySource: 'env' }
-  if (typeof dataDir !== 'string' || dataDir.trim() === '') return fallback
+  const fileKey = readFileMobbinKey(dataDir)
+  if (fileKey !== null) return { mobbinApiKey: fileKey, mobbinKeySource: 'file' }
+  return { mobbinApiKey: null, mobbinKeySource: null }
+}
 
-  let configPath
+/**
+ * Safe settings view of the source config: never includes the key itself.
+ * Reports both the environment and the file so the Settings tab can explain
+ * which one wins and offer to remove a saved file key.
+ * @param dataDir - plugin data directory (may be missing/undefined).
+ */
+export function readSourceSettings(dataDir) {
+  const envKey = readEnvKey()
+  const fileKey = readFileMobbinKey(dataDir)
+  let configPath = ''
   try {
-    configPath = join(dataDir, 'sources.json')
+    if (typeof dataDir === 'string' && dataDir.trim() !== '') configPath = join(dataDir, 'sources.json')
   } catch {
-    return fallback
+    configPath = ''
   }
+  return {
+    mobbin: {
+      configured: envKey !== null || fileKey !== null,
+      source: envKey !== null ? 'env' : fileKey !== null ? 'file' : null,
+      envSet: envKey !== null,
+      fileConfigured: fileKey !== null,
+    },
+    configPath,
+    envVar: 'MOBBIN_API_KEY',
+  }
+}
 
+/**
+ * Save or clear the Mobbin key in `<dataDir>/sources.json` (atomic temp+rename,
+ * mode 0600). Unknown keys in the file are preserved. An empty key removes both
+ * accepted spellings; `MOBBIN_API_KEY` still wins when the config is read.
+ * @param dataDir - plugin data directory.
+ * @param update - `{ mobbinApiKey: string }`; empty/blank clears the saved key.
+ */
+export async function writeSourceConfig(dataDir, update) {
+  if (typeof dataDir !== 'string' || dataDir.trim() === '') {
+    throw new Error('the moodboard data directory is unavailable')
+  }
+  const configPath = join(dataDir, 'sources.json')
+  let current = {}
   try {
-    const stats = statSync(configPath)
-    if (!stats.isFile() || stats.size < 1 || stats.size > MAX_CONFIG_BYTES) return fallback
-    const raw = readFileSync(configPath, 'utf8')
-    if (utf8ByteLength(raw) > MAX_CONFIG_BYTES) return fallback
+    const raw = await readFile(configPath, 'utf8')
+    if (utf8ByteLength(raw) > MAX_CONFIG_BYTES) throw new Error('sources.json is too large')
     const parsed = JSON.parse(raw)
-    if (!isPlainObject(parsed)) return fallback
-    const value = parsed.mobbinApiKey ?? parsed.mobbin_api_key
-    if (typeof value !== 'string') return fallback
-    const key = value.trim()
-    if (key === '') return fallback
-    return { mobbinApiKey: key, mobbinKeySource: 'file' }
-  } catch {
-    return fallback
+    if (!isPlainObject(parsed)) throw new Error('sources.json must contain a JSON object')
+    current = parsed
+  } catch (error) {
+    const missing = error instanceof Error && 'code' in error && error.code === 'ENOENT'
+    if (!missing) throw error
   }
+  const next = { ...current }
+  delete next.mobbinApiKey
+  delete next.mobbin_api_key
+  const key = typeof update?.mobbinApiKey === 'string' ? update.mobbinApiKey.trim() : ''
+  if (key !== '') {
+    if (key.length > MAX_MOBBIN_API_KEY_CHARS) throw new Error('the Mobbin API key is too long')
+    if (/[\r\n]/u.test(key)) throw new Error('the Mobbin API key must be a single line')
+    next.mobbinApiKey = key
+  }
+  await mkdir(dataDir, { recursive: true, mode: 0o700 })
+  await chmod(dataDir, 0o700).catch(() => {})
+  const tmpPath = `${configPath}.tmp-${process.pid}-${randomBytes(4).toString('hex')}`
+  try {
+    await writeFile(tmpPath, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 })
+    await chmod(tmpPath, 0o600).catch(() => {})
+    await rename(tmpPath, configPath)
+  } catch (error) {
+    await unlink(tmpPath).catch(() => {})
+    throw error
+  }
+  return next
 }
 
 /** UTF-8 byte length without importing `node:buffer`. */

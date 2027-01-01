@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+## 0.4.9 — 2027-01-01
+
+### Added
+
+- **A real Settings tab and version check on the Moodboard plugin page.** The
+  bundle now registers `plugins.bundle.config` for `dsh-moodboard`, showing
+  the source configuration (the Mobbin API key saved to
+  `<DSH_HOME>/moodboard/sources.json`, with `MOBBIN_API_KEY` still winning and
+  the saved key never echoed back) through the new owner-only
+  `GET/POST /moodboard/api/settings` route. The right-hand **Version
+  information** rail gains a **Latest release** card mounted with a react-dom
+  portal: it calls the new owner-only `GET /moodboard/api/version` route
+  (5-minute success cache, `?refresh=1` bypass, npm registry with npmmirror
+  fallback), shows the latest version, status and last-checked time, offers
+  **Check again**, and links to the GitHub release when an update exists. No
+  version card is added to the main column. `lib/version-check.js` is now
+  published in the package `files`.
+
 ## 0.4.8 — 2026-12-29
 
 ### Changed

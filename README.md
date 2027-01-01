@@ -31,6 +31,9 @@ dark instead of carrying a palette of its own.
 - **Agent integration** — the `moodboard` tool, two prompt sections, and a
   **Moodboard** composer button that inserts a reference directive into the
   draft without sending it.
+- **My Plugins settings and version check** — manage the Mobbin key from the
+  plugin page's **Settings** tab and check the latest npm release from the
+  right-hand **Latest release** card.
 
 ## Demo
 
@@ -237,6 +240,9 @@ endpoints exist for the panel and for programmatic reads:
 | `GET /moodboard/api/health` | liveness + image count |
 | `GET /moodboard/api/revision` | cheap change detector `{ revision, updatedAt, images }` |
 | `GET /moodboard/api/sources` | configured sources, workflow text, config path |
+| `GET /moodboard/api/settings` | Mobbin key status (never the key itself), config path, env variable |
+| `POST /moodboard/api/settings` | `{ mobbinApiKey }` — save the key in `sources.json`; blank or empty clears it |
+| `GET /moodboard/api/version` | latest npm release beside the running version (`?refresh=1` bypasses the 5-minute cache) |
 | `POST /moodboard/api/import` | `{ urls }` / `{ paths }` / `{ source, query, platform?, limit? }` + `tags?`, `notes?`, `pinned?`; returns `{ imported, duplicates, failures }` |
 | `GET /moodboard/image/<id>?v=<attachmentId>` | normalized image bytes for that revision |
 
@@ -254,9 +260,32 @@ this is the whole surface:
   `{ "mobbinApiKey": "…" }` in `<DSH_HOME>/moodboard/sources.json` (the
   snake_case `mobbin_api_key` alias is accepted). The file is re-read on every
   import and the environment variable wins. A missing key only disables Mobbin
-  discovery; Are.na and link import keep working.
+  discovery; Are.na and link import keep working. **My Plugins → Moodboard →
+  Settings** writes the same file through `POST /moodboard/api/settings`,
+  never echoes the saved key, and notes when `MOBBIN_API_KEY` takes precedence.
 - **Home directory** — `DSH_HOME` overrides the default `~/.dsh` for the board,
   the attachment store and `sources.json`. Sizes, caps and timeouts are fixed.
+
+## Plugin page: settings and version check
+
+**My Plugins → Moodboard → Settings** shows the source configuration in one
+place: a password field for the Mobbin API key, the current status (not
+configured, connected from the file, or connected via `MOBBIN_API_KEY`) and the
+config file path. Saving an empty field removes the saved file key; saving a
+key writes `<DSH_HOME>/moodboard/sources.json` atomically with mode 0600 and
+preserves unrelated keys. The request response never includes the key.
+
+The plugin page's right-hand **Version information** rail gets a **Latest
+release** card below the native Current version / Code source / Package name
+facts. It shows the latest npm version, a status (up to date, update available,
+ahead of npm, not published on npm, unreachable, or unable to compare), and the
+last-checked time, with a **Check again** button that calls
+`/moodboard/api/version?refresh=1`. The Host reads the latest tag from
+`registry.npmjs.org` then `registry.npmmirror.com`, caches a successful answer
+for five minutes and keeps failures retryable. A linked local copy is never
+replaced by the card: update its git checkout to pick up a new release, or use
+the release link when an update exists. There is no second version card in the
+main column.
 
 ## Data
 
